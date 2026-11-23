@@ -24,11 +24,16 @@ class WeatherService {
   static DateTime? _lastFetchTime;
   static String? _cachedEndpoint;
 
+  static double? _cachedLat;
+  static double? _cachedLon;
+
   /// Clears the in-memory weather cache.
   static void clearCache() {
     _cached = null;
     _lastFetchTime = null;
     _cachedEndpoint = null;
+    _cachedLat = null;
+    _cachedLon = null;
   }
 
   /// Builds a normalized Open-Meteo query URI supporting custom hosts and endpoints.
@@ -55,13 +60,16 @@ class WeatherService {
     );
   }
 
-  /// Fetches real-time weather from Open-Meteo using IP geolocation.
+  /// Fetches real-time weather from Open-Meteo using manual coordinates or IP geolocation.
   /// If [onlineEnabled] is false, immediately returns ambient time-of-day weather.
   /// If [customEndpoint] is provided, queries that instance URL instead of default.
+  /// If [latitude] and [longitude] are provided, uses them directly, avoiding IP lookup.
   /// Falls back to ambient time-of-day condition on connection failure.
   static Future<LiveWeatherData> fetchWeather({
     bool? onlineEnabled,
     String? customEndpoint,
+    double? latitude,
+    double? longitude,
   }) async {
     // If onlineEnabled is explicitly false, return offline ambient weather immediately
     if (onlineEnabled == false) {
@@ -72,20 +80,34 @@ class WeatherService {
         ? customEndpoint.trim()
         : defaultEndpoint;
 
-    // Return cached if fetched within the last 15 minutes for the same endpoint
+    // Return cached if fetched within the last 15 minutes for the same endpoint and coordinates
     if (_cached != null &&
         _lastFetchTime != null &&
         _cachedEndpoint == endpoint &&
+        _cachedLat == latitude &&
+        _cachedLon == longitude &&
         DateTime.now().difference(_lastFetchTime!).inMinutes < 15) {
       return _cached!;
     }
 
     try {
-      final (lat, lon) = await _getCoordinatesFromIp();
+      final double lat;
+      final double lon;
+      if (latitude != null && longitude != null) {
+        lat = latitude;
+        lon = longitude;
+      } else {
+        final coords = await _getCoordinatesFromIp();
+        lat = coords.$1;
+        lon = coords.$2;
+      }
+
       final weather = await _fetchOpenMeteo(lat, lon, endpoint: endpoint);
       _cached = weather;
       _lastFetchTime = DateTime.now();
       _cachedEndpoint = endpoint;
+      _cachedLat = latitude;
+      _cachedLon = longitude;
       return weather;
     } catch (_) {
       // Fallback to ambient offline weather
@@ -97,7 +119,7 @@ class WeatherService {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
 
     try {
-      // Try ipwhois first
+      // Secure HTTPS IP geolocation lookup only
       final request = await client.getUrl(Uri.parse('https://ipwhois.app/json/'));
       final response = await request.close().timeout(const Duration(seconds: 4));
       if (response.statusCode == 200) {
@@ -111,21 +133,7 @@ class WeatherService {
         }
       }
     } catch (_) {
-      // Ignore and fallback to secondary
-    }
-
-    // Secondary IP lookup: ip-api.com
-    final request2 = await client.getUrl(Uri.parse('http://ip-api.com/json'));
-    final response2 = await request2.close().timeout(const Duration(seconds: 4));
-    if (response2.statusCode == 200) {
-      final body = await response2.transform(utf8.decoder).join();
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      if (json['lat'] != null && json['lon'] != null) {
-        return (
-          (json['lat'] as num).toDouble(),
-          (json['lon'] as num).toDouble(),
-        );
-      }
+      // Silently fall through on failure
     }
 
     throw Exception('Could not determine IP coordinates');

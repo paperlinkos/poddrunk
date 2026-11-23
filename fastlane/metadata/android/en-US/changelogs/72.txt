@@ -1,0 +1,4 @@
+• Bundled Space Grotesk fonts locally for 100% offline typography with zero network requests.
+• Made online weather strictly opt-in and removed insecure cleartext geolocation calls.
+• Added optional custom latitude/longitude coordinates to bypass IP geolocation.
+• F-Droid privacy compliance and store metadata updates.

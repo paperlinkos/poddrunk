@@ -170,6 +170,27 @@ class SettingsScreen extends ConsumerWidget {
                     trailing: const Icon(Icons.edit_outlined, size: 18),
                     onTap: () => _showCustomEndpointDialog(context, ref, settingsState.openMeteoEndpoint),
                   ),
+                  Divider(color: borderColor, height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.location_on_outlined),
+                    title: const Text(
+                      'CUSTOM COORDINATES (OPTIONAL)',
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+                    ),
+                    subtitle: Text(
+                      settingsState.manualLatitude != null && settingsState.manualLongitude != null
+                          ? 'Lat: ${settingsState.manualLatitude}, Lon: ${settingsState.manualLongitude}'
+                          : 'Automatic (HTTPS IP Geolocation)',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    trailing: const Icon(Icons.edit_outlined, size: 18),
+                    onTap: () => _showCustomCoordinatesDialog(
+                      context,
+                      ref,
+                      settingsState.manualLatitude,
+                      settingsState.manualLongitude,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -188,7 +209,7 @@ class SettingsScreen extends ConsumerWidget {
                 SizedBox(height: 4),
                 Text('Offline Music & Audio Player', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                 SizedBox(height: 12),
-                Text('Version 1.1.4 • 100% Offline Capable & Ad-Free', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                Text('Version 1.1.5 • 100% Offline Capable & Ad-Free', style: TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
@@ -264,6 +285,89 @@ class SettingsScreen extends ConsumerWidget {
               final newEndpoint = controller.text.trim();
               if (newEndpoint.isNotEmpty) {
                 ref.read(settingsProvider.notifier).setOpenMeteoEndpoint(newEndpoint);
+              }
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('SAVE', style: TextStyle(fontWeight: FontWeight.w900)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCustomCoordinatesDialog(
+    BuildContext context,
+    WidgetRef ref,
+    double? currentLat,
+    double? currentLon,
+  ) {
+    final latController = TextEditingController(text: currentLat?.toString() ?? '');
+    final lonController = TextEditingController(text: currentLon?.toString() ?? '');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final borderColor = isDark ? NeoBrutalistColors.darkBorder : NeoBrutalistColors.lightBorder;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+          side: BorderSide(color: borderColor, width: NeoBrutalistTheme.borderWidth),
+        ),
+        title: const Text('CUSTOM COORDINATES', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter manual latitude and longitude to query Open-Meteo without IP geolocation lookups:',
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: latController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(
+                labelText: 'Latitude (e.g. 52.5200)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: lonController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
+              decoration: const InputDecoration(
+                labelText: 'Longitude (e.g. 13.4050)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              ref.read(settingsProvider.notifier).resetManualCoordinates();
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('RESET / AUTO-IP'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('CANCEL'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeoBrutalistColors.lightPrimary,
+              foregroundColor: Colors.black,
+              side: BorderSide(color: borderColor, width: NeoBrutalistTheme.borderWidth),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+            ),
+            onPressed: () {
+              final lat = double.tryParse(latController.text.trim());
+              final lon = double.tryParse(lonController.text.trim());
+              if (lat != null && lon != null) {
+                ref.read(settingsProvider.notifier).setManualCoordinates(lat, lon);
               }
               Navigator.of(ctx).pop();
             },

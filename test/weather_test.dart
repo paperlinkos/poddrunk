@@ -31,6 +31,17 @@ void main() {
       expect(offlineResult.condition.isNotEmpty, isTrue);
     });
 
+    test('fetchWeather with manual coordinates queries custom lat/lon', () async {
+      WeatherService.clearCache();
+      final result = await WeatherService.fetchWeather(
+        onlineEnabled: true,
+        latitude: 52.52,
+        longitude: 13.405,
+      );
+      expect(result.tempC, isNotNull);
+      expect(result.windSpeedKmH, isNotNull);
+    });
+
     test('Live WeatherService Integration Test', () async {
       WeatherService.clearCache();
       final result = await WeatherService.fetchWeather(onlineEnabled: true);

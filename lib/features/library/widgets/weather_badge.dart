@@ -32,6 +32,8 @@ class _WeatherBadgeState extends ConsumerState<WeatherBadge> {
     final data = await WeatherService.fetchWeather(
       onlineEnabled: settings.enableOnlineWeather,
       customEndpoint: settings.openMeteoEndpoint,
+      latitude: settings.manualLatitude,
+      longitude: settings.manualLongitude,
     );
     if (mounted) {
       setState(() {
@@ -45,7 +47,9 @@ class _WeatherBadgeState extends ConsumerState<WeatherBadge> {
   Widget build(BuildContext context) {
     ref.listen<SettingsState>(settingsProvider, (previous, next) {
       if (previous?.enableOnlineWeather != next.enableOnlineWeather ||
-          previous?.openMeteoEndpoint != next.openMeteoEndpoint) {
+          previous?.openMeteoEndpoint != next.openMeteoEndpoint ||
+          previous?.manualLatitude != next.manualLatitude ||
+          previous?.manualLongitude != next.manualLongitude) {
         _loadLiveWeather();
       }
     });
